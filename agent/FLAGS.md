@@ -93,4 +93,8 @@ simplification, to state in the presentation) · **DONE**
 - **No ball-in-hand** after a foul and no "a ball must hit a rail after contact" rule.
 - **Execution noise is Gaussian** on aim angle and power, with σ chosen per skill (assumed, not
   measured from real players).
+- **No opponent modelling.** A missed shot scores 0; the agent doesn't consider what it leaves
+  for the opponent (out of scope per `CLAUDE.md`).
+- **Simplified 8-ball rules** (`agent/rules.py`): called pocket only for the 8; open table takes
+  the called ball's group.
 - **Physics never re-spots the cue ball** after a scratch; the agent just scores a scratch as a foul.

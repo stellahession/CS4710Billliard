@@ -53,6 +53,15 @@ class AgentConfig:
     w_win: float = 10.0               # legally pocketing the 8 with the group cleared
     w_loss: float = -10.0             # 8 pocketed early, or scratch on the 8
     w_foul: float = -2.0              # scratch, wrong first contact, or no contact at all
+                                      # (own balls that dropped still count +1 each)
+
+    # --- Position term (only when the turn continues), scaled by the skill's position_weight
+    # Each makeable next shot gets an ease in 0..1 = cos(cut) x (1 - travel / position_max_dist).
+    # position = (1 - option_share) x best ease + option_share x min(#good options, option_cap) / option_cap
+    position_max_dist: float = 3.0    # m, cue->ghost + target->pocket at which ease reaches 0
+    option_min_ease: float = 0.3      # a next shot at least this easy counts as an "option"
+    option_cap: int = 3               # more options than this earn nothing extra
+    option_share: float = 0.25        # share of the position term that comes from # of options
 
     # --- Max node: candidate generation ----------------------------------------------------
     max_cut_deg: float = 75.0                         # drop target/pocket pairs cut thinner than this
