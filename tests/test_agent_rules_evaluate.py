@@ -41,6 +41,8 @@ def test_legal_targets_by_group():
     assert legal_targets(table([0, 1, 2, 9, 8], "solids")) == [1, 2]
     assert legal_targets(table([0, 9, 8], "solids")) == [8]
     assert legal_targets(table([0, 9, 8], "stripes")) == [9]
+    assert legal_targets(table([0, 8], "open")) == [8]        # end of game, group unknown
+    assert legal_targets(table([0], "open")) == []
 
 
 # --- fouls, win/loss, turn ---------------------------------------------------------

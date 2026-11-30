@@ -1,6 +1,7 @@
 """explain(rec, skill) -> str: the recommendation in words, with detail matched to the player.
 
-    Beginner      plain words: which ball, which pocket, aim at the shaded circle, how hard,
+    Beginner      plain words: which ball (type, number, where it is), which pocket, aim at
+                the shaded circle, how hard,
                   and the chance as "about 2 out of 3 times". No angles, no jargon.
     Intermediate  adds how thin the cut is, where the cue ball should end up and what that
                   leaves, and why this shot beat the best alternative.
@@ -21,7 +22,6 @@ from agent.evaluate import shot_ease
 from agent.rules import judge, legal_targets
 from core.state import TABLE_H, TABLE_W, Ball, Recommendation, TableState
 
-COLOURS = {1: "yellow", 2: "blue", 3: "red", 4: "purple", 5: "orange", 6: "green", 7: "maroon"}
 POCKET_NAMES = ["bottom-left corner", "bottom side pocket", "bottom-right corner",
                 "top-left corner", "top side pocket", "top-right corner"]
 SHORT_POCKET_NAMES = ["bottom-left", "bottom-middle", "bottom-right",
@@ -32,12 +32,21 @@ FRACTIONS = [(1, 10), (1, 5), (1, 4), (1, 3), (1, 2), (2, 3), (3, 4), (4, 5), (9
 # --- small wording helpers ---------------------------------------------------------
 
 def ball_name(bid: int) -> str:
-    """'the red 3', 'the striped red 11', 'the 8'."""
+    """'the solid 3', 'the stripe 11', 'the 8'.
+
+    No colours: vision only knows a ball's type, and numbers the balls within each group in
+    scan order, so a ball the app labels 3 can be any solid on the real table. The number
+    matches the label in the app's picture.
+    """
     if bid == 8:
         return "the 8"
-    if bid in COLOURS:
-        return f"the {COLOURS[bid]} {bid}"
-    return f"the striped {COLOURS[bid - 8]} {bid}"
+    return f"the {'solid' if bid < 8 else 'stripe'} {bid}"
+
+
+def ball_with_place(rec: Recommendation, bid: int) -> str:
+    """'the solid 3 (near the top-left corner)': type and number plus where it sits."""
+    ball = next((b for b in start_state(rec).balls if b.id == bid), None)
+    return ball_name(bid) + (f" ({place_word(ball.x, ball.y)})" if ball else "")
 
 
 def speed_word(power: float) -> str:
@@ -79,7 +88,10 @@ def chance_sentence(p: float) -> str:
 
 
 def place_word(x: float, y: float) -> str:
-    """Where the cue ball stops: 'in the middle of the table', 'near the top-left corner'."""
+    """A spot on the table: 'in the middle of the table', 'near the top-left corner'.
+
+    Directions follow the app's picture (long side horizontal). Portrait phone screenshots
+    show the table rotated, so 'top-right' here is a different corner on the phone."""
     col = "left" if x < TABLE_W / 3 else "right" if x > 2 * TABLE_W / 3 else "middle"
     row = "bottom" if y < TABLE_H / 3 else "top" if y > 2 * TABLE_H / 3 else "middle"
     if row == col == "middle":
@@ -155,7 +167,7 @@ def explain(rec: Recommendation, skill: str) -> str:
 
 
 def _beginner(rec: Recommendation) -> str:
-    target = ball_name(rec.target)
+    target = ball_with_place(rec, rec.target)
     if rec.success_prob == 0 and rec.target not in rec.preview.pocketed:
         return (f"There's no good pot on this table.\n"
                 f"Just hit {target} {hit_phrase(rec.shot.power)} so you don't foul.")
@@ -168,7 +180,7 @@ def _intermediate(rec: Recommendation) -> str:
     cut = cut_of(rec)
     cut_text = f" ({cut_word(cut)})" if cut is not None else ""
     verb = "Shoot" if cut is not None and cut < 10 else "Cut"
-    lines = [f"{verb} {ball_name(rec.target)} into the {POCKET_NAMES[rec.pocket]}{cut_text}, "
+    lines = [f"{verb} {ball_with_place(rec, rec.target)} into the {POCKET_NAMES[rec.pocket]}{cut_text}, "
              f"{speed_word(rec.shot.power)} speed.",
              f"Makes it about {rec.success_prob:.0%} of the time."]
     leave = leave_of(rec)

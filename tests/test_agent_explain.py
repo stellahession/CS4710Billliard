@@ -20,10 +20,15 @@ def table():
     return state
 
 
-def test_ball_names():
-    assert ball_name(3) == "the red 3"
-    assert ball_name(11) == "the striped red 11"
+def test_ball_names_use_type_and_number_not_colour():
+    assert ball_name(3) == "the solid 3"
+    assert ball_name(11) == "the stripe 11"
     assert ball_name(8) == "the 8"
+
+
+def test_beginner_text_says_where_the_target_is(table):
+    rec = recommend(table, "Beginner", seed=1, config=FAST)
+    assert re.search(r"the (solid|stripe) \d+ \((near|in) the ", explain(rec, "Beginner")) or rec.target == 8
 
 
 def test_chance_sentence_uses_simple_fractions():

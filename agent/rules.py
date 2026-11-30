@@ -6,7 +6,8 @@ reach a rail after contact" rule, no break rules. The shooter's group is TableSt
 
 Rules used:
   - Legal first contact: on an open table any object ball except the 8; otherwise any ball
-    of your group; once your group is cleared, only the 8.
+    of your group; once your group is cleared (or, on an open table, once no solids or
+    stripes are left), only the 8.
   - Foul: scratch (cue pocketed), no ball hit, or the first ball hit was not legal.
   - The 8: pocketed legally (it was your legal target, no foul, in the called pocket) = win.
     Pocketed any other way (too early, with a foul, wrong pocket) = loss.
@@ -47,7 +48,10 @@ def legal_targets(state: TableState) -> list[int]:
     """Ball ids the shooter may hit first, in id order."""
     live = on_table(state) - {0}
     if state.group == "open":
-        return sorted(live - {EIGHT})
+        # Normally the 8 isn't legal on an open table. But if no solids or stripes are left
+        # (e.g. a screenshot near the end of a game: vision always reports "open"), the 8 is
+        # the only ball left to play.
+        return sorted(live - {EIGHT}) or ([EIGHT] if EIGHT in live else [])
     own = live & (SOLIDS if state.group == "solids" else STRIPES)
     if own:
         return sorted(own)

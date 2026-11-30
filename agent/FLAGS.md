@@ -83,6 +83,14 @@ simplification, to state in the presentation) · **DONE**
 
 ## Teammate decisions
 
+### Spin may be added to physics — WATCH (Todd)
+- **What:** Todd's physics PR (#11) says spin "will be considered next sprint".
+- **Affects:** spin would most likely add fields to `Shot` in `core/state.py`. The agent would
+  then need to generate spin options in `candidates.py`, add spin error in `noise.py`, and
+  describe spin in `explain.py`. Until then, the agent's no-spin assumption matches physics.
+- **Action:** ask Todd to post in the group chat before changing `Shot`; with the Dec 3 deadline,
+  keeping spin as a "future extension" in the slides is probably safer.
+
 ### Side pockets accept any approach angle — ASK Todd
 - **What:** physics pockets a ball whenever its centre gets within `POCKET_R` (6 cm) of the pocket
   point, so a ball rolling almost parallel to the rail still drops in the side pocket. On a real
@@ -99,6 +107,25 @@ simplification, to state in the presentation) · **DONE**
 - **Action:** in `app/app.py`, show `explain(rec, skill)` under the recommended shot and draw a
   shaded circle (radius `BALL_R`) at `ghost_point(state, rec)`. Use the same `skill` the user
   picked. (This replaces the earlier "no ghost-ball field" item: no `core/` change is needed.)
+
+### Pocket and place names follow the app's picture — ASK Stella / SLIDES
+- **What:** explanations say "top-right corner", "near the bottom rail", etc. in the app's
+  horizontal table picture. Vision rotates the portrait phone screenshot onto that picture, so
+  on the phone the same pocket is in a different place ("top-right" in the app is the top-left
+  pocket on the phone).
+- **Affects:** a player reading the text while looking at their phone could aim at the wrong
+  pocket.
+- **Action:** the app should show the explanation next to its own drawing (it already draws the
+  shot), and say the directions refer to that picture. Mention it in the slides.
+
+### Ball numbers from screenshots aren't the printed numbers — DONE (agent side)
+- **What:** vision only detects a ball's type, and numbers the balls within each group in scan
+  order. So the ball the app calls "solid 3" may be any solid on the real table.
+- **Done:** `explain` no longer uses colours; it says the type, the app's number and where the
+  ball is, e.g. "the solid 3 (near the top-left corner)".
+- **Action (Stella):** the app's drawing colours balls by id, so with screenshots its colours can
+  differ from the game's too. Consider drawing solids/stripes in one colour each from
+  screenshots, or say so in the app.
 
 ### Fixtures are all hard shots — ASK Stella
 - **What:** both fixtures are long cuts with ~2 m of total travel. `straight_shot.json` puts the
@@ -138,5 +165,6 @@ simplification, to state in the presentation) · **DONE**
 - **No opponent modelling.** A missed shot scores 0; the agent doesn't consider what it leaves
   for the opponent (out of scope per `CLAUDE.md`).
 - **Simplified 8-ball rules** (`agent/rules.py`): called pocket only for the 8; open table takes
-  the called ball's group.
+  the called ball's group; on an open table with no solids or stripes left, the 8 is legal
+  (screenshots don't tell us the groups).
 - **Physics never re-spots the cue ball** after a scratch; the agent just scores a scratch as a foul.
