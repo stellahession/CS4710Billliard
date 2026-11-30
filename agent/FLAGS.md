@@ -10,14 +10,28 @@ simplification, to state in the presentation) · **DONE**
 
 ## Open / to tune
 
-### Noise levels may be too harsh — OPEN
-- **What:** With perfect aim the ideal shot pots ~95% (40 random tables, real physics), but an aim
-  error of only 0.2° drops that to ~40% and 0.5° to ~20%.
-- **Affects:** success % and expected values for every skill. Advanced (σ 0.25°) will miss often;
-  Beginner (σ 1.5°) may almost never pot, so every Beginner shot can look equally bad.
-- **Action:** once `recommend.py` works, measure success rates per skill on the fixtures and tune
-  `skills` in `agent/config.py`. Real-world target: Beginner pots easy shots maybe 50–70%,
-  Advanced 85–95%.
+### Noise levels look reasonable — re-check later — OPEN
+- **What:** A fixed aim error of 0.2° drops potting to ~40%, which looked too harsh. But with
+  random (bell-curve) noise, measured on 40 random tables (20 noisy tries per shot):
+
+  | Skill | Easy | Medium | Hard |
+  |---|---|---|---|
+  | Beginner | 67% | 32% | 17% |
+  | Intermediate | 83% | 46% | 26% |
+  | Advanced | 100%* | 75% | 46% |
+
+  Easy = cut < 30° and cue + object travel < 1 m; hard = cut > 50° or travel > 2 m; else medium.
+  These buckets are only for this check; the agent itself never labels shots.
+  \*98.6% with 300 tries per shot; the 100% was a small-sample effect.
+- **Action:** re-check once `recommend.py` works, and tune `skills` in `agent/config.py` if the
+  recommendations look too bold or too timid.
+
+### Optional "blunder" chance — LATER
+- **What:** Noise is a smooth bell curve, so big mistakes (miscue, lifting up) almost never
+  happen; Advanced pots ~98.6% of easy shots, maybe a bit high.
+- **Option:** give each skill a small chance (e.g. Beginner 5%, Intermediate 3%, Advanced 1%) of
+  an error ~3x its normal size. One extra setting per skill in `agent/config.py`.
+- **Action:** revisit during tuning if recommendations look too bold.
 
 ### Position weights are guesses — OPEN
 - **What:** 0.2 / 0.35 / 0.5 (Beginner / Intermediate / Advanced) in `agent/config.py`.
