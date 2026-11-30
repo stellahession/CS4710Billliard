@@ -50,13 +50,31 @@ simplification, to state in the presentation) · **DONE**
   12 cm or more), while changing power moves it a median 26 cm. Power is the main position
   control; offsets are fine-tuning.
 
-### Near-ties can flip with the search seed — OPEN
+### Near-ties can flip with the search seed — PARTLY FIXED
 - **What:** when two shots have almost the same expected value (e.g. +1.18 vs +1.15), the
   random draws decide which one wins, so a different `seed` can give a different pick.
-- **Affects:** "skill levels pick different shots" counts can partly come from luck; experiment
-  results need several seeds.
-- **Action:** measure during tuning; options are more final-round samples, or breaking near-ties
-  by success %.
+- **Measured** (24 random tables: 12 full, 12 with 3+3 balls; 3 skills × 3 seeds):
+
+  | Final-round samples | Beginner same pick on 3 seeds | Intermediate | Advanced | Avg time | Max |
+  |---|---|---|---|---|---|
+  | 40 | 15/24 | 18/24 | 22/24 | ~1.2 s | ~3 s |
+  | 120 | 19/24 | 20/24 | 21/24 | 2.1 s | 4.9 s |
+
+- **Done:** `stage2_samples` raised from 40 to 100.
+- **Remaining:** many flips are genuine near-ties (either shot is fine for the player), so the
+  "skills pick different shots" statistic stays noisy. **Experiments should use ≥3 seeds per
+  table** and report how stable each pick is.
+
+### Skill levels choose differently, mostly for position — RESULT
+- Same measurement: the three skills' majority picks differ on **10/24 tables**. In **7 of those
+  10**, Advanced's pick leaves the cue ball in a better spot for the next shot than Beginner's,
+  which is the intended behaviour (beginners take the safer pot, advanced players play for
+  position).
+- Average success of the recommended shot: full tables Beginner 40%, Intermediate 63%,
+  Advanced 91%; few balls left 20% / 34% / 68%.
+- Noise levels and position weights kept as they are; the data supports them.
+- Slide wording: "skill levels choose differently on about 40% of tables, mostly to get better
+  cue-ball position." Re-check with Stella's larger experiment before quoting.
 
 ### Potting an opponent's ball scores −0.5 — OPEN
 - **What:** an extra weight, `w_opponent_ball`, not in the original plan.

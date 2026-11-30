@@ -81,7 +81,9 @@ class AgentConfig:
     # --- Search budget (two-stage sampling) ------------------------------------------------
     stage1_samples: int = 8           # noisy samples per candidate in the first pass
     stage2_keep: int = 10             # best candidates kept for the second pass
-    stage2_samples: int = 40          # extra samples for each kept candidate
+    stage2_samples: int = 100         # extra samples for each kept candidate. Raised from 40:
+                                      # Beginner picks were stable across seeds on 15/24 tables
+                                      # at 40 vs 19/24 at 120; avg ~2 s per recommendation.
     n_alternatives: int = 3           # alternatives returned, with distinct (target, pocket)
 
     def skill(self, name: str) -> SkillProfile:
