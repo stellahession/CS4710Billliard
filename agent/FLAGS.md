@@ -50,6 +50,14 @@ simplification, to state in the presentation) · **DONE**
   12 cm or more), while changing power moves it a median 26 cm. Power is the main position
   control; offsets are fine-tuning.
 
+### Near-ties can flip with the search seed — OPEN
+- **What:** when two shots have almost the same expected value (e.g. +1.18 vs +1.15), the
+  random draws decide which one wins, so a different `seed` can give a different pick.
+- **Affects:** "skill levels pick different shots" counts can partly come from luck; experiment
+  results need several seeds.
+- **Action:** measure during tuning; options are more final-round samples, or breaking near-ties
+  by success %.
+
 ### Potting an opponent's ball scores −0.5 — OPEN
 - **What:** an extra weight, `w_opponent_ball`, not in the original plan.
 - **Affects:** slightly discourages shots likely to sink the opponent's balls.
