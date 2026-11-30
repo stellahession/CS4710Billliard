@@ -72,6 +72,20 @@ simplification, to state in the presentation) · **DONE**
 - **Action:** either the app recomputes it (using `agent.candidates.ghost_ball`) or the team agrees
   a `core/` change.
 
+### Fixtures are all hard shots — ASK Stella
+- **What:** both fixtures are long cuts with ~2 m of total travel. `straight_shot.json` puts the
+  cue and ball 3 in a line across the middle of the table, but no pocket is on that line, so
+  the shot is really a ~33° cut into a corner 1.2 m away. Success is only 6–35% at every skill.
+- **Affects:** demos and experiments only show hard-shot behaviour; the "easy shot vs better
+  position" trade-off between skill levels never shows up on them.
+- **Action:** ask Stella for (1) a truly straight-in short shot (cue, ball and pocket in line,
+  ball ~0.5 m from the pocket), (2) a medium shot, (3) the "skill_split" table: a short easy
+  shot with bad position next to a long thin cut with great position.
+
+### Alternatives can show a low success % — by design
+- Alternatives are ranked by expected value, so when every option is poor the "least bad" one
+  may show ~0%. Kept on purpose: it's realistic and tells the player the table is tough.
+
 ## Repo / workflow
 
 ### Branch is based on `physics-mvp` — OPEN
