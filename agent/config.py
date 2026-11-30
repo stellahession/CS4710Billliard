@@ -57,7 +57,13 @@ class AgentConfig:
     # --- Max node: candidate generation ----------------------------------------------------
     max_cut_deg: float = 75.0                         # drop target/pocket pairs cut thinner than this
     path_clearance: float = 2.0                       # in ball radii; other balls must be farther from each path
-    aim_offsets_deg: tuple[float, ...] = (-0.5, 0.0, 0.5)
+    # Pocket offsets ("cheating the pocket"): besides the pocket centre, send the target to a
+    # spot on each side of it, this fraction of the way from the centre to the edge of the
+    # usable opening (worked out per shot: about +-1.5 cm for corners, +-5 cm for sides).
+    # Each spot still pots, but gives a slightly fuller/thinner hit, so the cue ball ends up
+    # somewhere different. Replaces the plan's +-0.5 deg cue-angle offsets, which potted
+    # only ~20% (see FLAGS.md). 0 turns the offsets off (centre only).
+    pocket_offset_frac: float = 0.5
     # Power = (estimated minimum power to reach the pocket) x each multiplier, then clamped.
     power_multipliers: tuple[float, ...] = (1.2, 1.6, 2.2)
     min_power: float = 0.03
