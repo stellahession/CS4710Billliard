@@ -65,12 +65,14 @@ simplification, to state in the presentation) · **DONE**
 - **Action:** ask Todd whether physics should reject shallow side-pocket entries. If not, the
   agent could filter them, or list it under SLIDES.
 
-### `Recommendation` has no ghost-ball field — ASK Stella
-- **What:** `core/state.py`'s `Recommendation` stores the shot, target and pocket, but not the
-  ghost-ball point.
-- **Affects:** the app has to recompute the ghost ball to draw it.
-- **Action:** either the app recomputes it (using `agent.candidates.ghost_ball`) or the team agrees
-  a `core/` change.
+### App: show the explanation and the ghost ball — ASK Stella
+- **What:** the agent now provides `explain(rec, skill)` (`agent/explain.py`) and
+  `ghost_point(state, rec)` (`agent/recommend.py`).
+- **Affects:** the Beginner text says "aim the cue ball at the shaded circle", which only makes
+  sense if the app draws the ghost ball there.
+- **Action:** in `app/app.py`, show `explain(rec, skill)` under the recommended shot and draw a
+  shaded circle (radius `BALL_R`) at `ghost_point(state, rec)`. Use the same `skill` the user
+  picked. (This replaces the earlier "no ghost-ball field" item: no `core/` change is needed.)
 
 ### Fixtures are all hard shots — ASK Stella
 - **What:** both fixtures are long cuts with ~2 m of total travel. `straight_shot.json` puts the
