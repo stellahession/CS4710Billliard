@@ -23,7 +23,7 @@ import math
 import warnings
 from dataclasses import dataclass, field
 
-from agent.candidates import Candidate, generate
+from agent.candidates import Candidate, Pair, generate, path_clear
 from agent.config import DEFAULT, AgentConfig, SkillProfile
 from agent.evaluate import evaluate
 from agent.noise import Draw, apply, draw, make_rng
@@ -31,7 +31,7 @@ from agent.rules import legal_targets
 from core.state import BALL_R, POCKETS, Recommendation, Shot, TableState
 from physics.simulate import simulate
 
-FALLBACK_POWER = 0.2      # "just hit it" power when no pot is makeable
+HIT_POWER = 0.2           # power of a "just hit a legal ball" shot
 
 
 @dataclass
@@ -58,17 +58,19 @@ def recommend(state: TableState, skill: str, seed=None,
     _check(state)
     rng = make_rng(seed)
 
-    cands = generate(state, legal_targets(state), config) or _fallback_candidates(state)
-    if not cands:
+    if not legal_targets(state):
         raise ValueError("No legal target balls on the table.")
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)    # an odd shot that doesn't settle
         # Stage 1: every candidate, shared wobbles.
-        scored = [Scored(c) for c in cands]
-        _play(state, scored, draw(config.stage1_samples, rng), profile, config)
-        # Stage 2: the most promising, more shared wobbles.
-        kept = _keep_for_stage2(scored, config.stage2_keep)
+        pots = [Scored(c) for c in generate(state, legal_targets(state), config)]
+        hits = [Scored(c) for c in hit_candidates(state, config)]
+        _play(state, pots + hits, draw(config.stage1_samples, rng), profile, config)
+        # Stage 2: the most promising, more shared wobbles. If there are pots, only the best
+        # plain hit is kept, as an extra, so hits don't take search time away from pots.
+        kept = (_keep_for_stage2(pots, config.stage2_keep)
+                + _keep_for_stage2(hits, 1 if pots else config.stage2_keep))
         _play(state, kept, draw(config.stage2_samples, rng), profile, config)
 
         kept.sort(key=lambda s: (s.ev, s.success_prob), reverse=True)
@@ -89,7 +91,8 @@ def ghost_point(state: TableState, rec: Recommendation) -> tuple[float, float] |
     """Where the cue ball's centre is when it first touches the target (for drawing).
 
     Follows the shot's aim line from the cue ball to the first point 2R from the target's
-    centre. None if the aim line misses the target (only possible for a fallback shot).
+    centre. None if the aim line misses the target (only possible for a plain hit that goes
+    off a cushion first).
     """
     cue = next(b for b in state.balls if b.id == 0)
     t = next(b for b in state.balls if b.id == rec.target)
@@ -97,7 +100,7 @@ def ghost_point(state: TableState, rec: Recommendation) -> tuple[float, float] |
     fx, fy = cue.x - t.x, cue.y - t.y
     b = fx * dx + fy * dy
     disc = b * b - (fx * fx + fy * fy - (2 * BALL_R) ** 2)
-    if disc < 0:
+    if disc < 0 or b > 0:        # misses, or the target is behind the shot
         return None
     s = -b - math.sqrt(disc)
     return (cue.x + s * dx, cue.y + s * dy)
@@ -143,22 +146,41 @@ def _keep_for_stage2(scored: list[Scored], n: int) -> list[Scored]:
     return kept
 
 
-def _fallback_candidates(state: TableState) -> list[Candidate]:
-    """No pot is makeable (everything blocked or too thin): just hit a legal ball full-on,
-    so at least it isn't a foul. Called pocket = the target's nearest pocket."""
-    from agent.candidates import Pair
-    cue = next(b for b in state.balls if b.id == 0)
-    out = []
-    for tid in legal_targets(state):
-        t = next(b for b in state.balls if b.id == tid)
-        angle = math.atan2(t.y - cue.y, t.x - cue.x)
+def hit_candidates(state: TableState, config: AgentConfig = DEFAULT) -> list[Candidate]:
+    """Plain hits: just hit a legal ball, so at least it isn't a foul.
+
+    Straight at the centre of every legal ball the cue ball can reach. If they are all
+    blocked, try every whole degree without noise and keep the shots that don't foul
+    (thin hits past a blocker, or off a cushion). If even that finds nothing, aim at the
+    legal balls anyway. Called pocket = the target's nearest pocket.
+    """
+    legal = legal_targets(state)
+    live = {b.id: b for b in state.balls if not b.pocketed}
+    cue = live[0]
+
+    def hit(tid: int, angle: float) -> Candidate:
+        t = live[tid]
         k = min(range(len(POCKETS)), key=lambda i: math.hypot(t.x - POCKETS[i][0], t.y - POCKETS[i][1]))
         pair = Pair(target=tid, pocket=k, ghost=(t.x, t.y), aim_point=POCKETS[k], angle=angle,
                     cut_deg=0.0, cue_dist=math.hypot(t.x - cue.x, t.y - cue.y), object_dist=0.0,
-                    base_power=FALLBACK_POWER)
-        out.append(Candidate(pair=pair, shot=Shot(angle, FALLBACK_POWER), ghost=(t.x, t.y),
-                             aim_point=POCKETS[k], cut_deg=0.0, pocket_offset=0.0, power_mult=1.0))
-    return out
+                    base_power=HIT_POWER)
+        return Candidate(pair=pair, shot=Shot(angle, HIT_POWER), ghost=(t.x, t.y),
+                         aim_point=POCKETS[k], cut_deg=0.0, pocket_offset=0.0, power_mult=1.0)
+
+    straight = {tid: math.atan2(live[tid].y - cue.y, live[tid].x - cue.x) for tid in legal}
+    clear = [tid for tid in legal
+             if path_clear((cue.x, cue.y), (live[tid].x, live[tid].y),
+                           [b for b in live.values() if b.id not in (0, tid)],
+                           config.path_clearance * BALL_R)]
+    if clear:
+        return [hit(tid, straight[tid]) for tid in clear]
+    out = []
+    for deg in range(360):
+        angle = math.radians(deg)
+        result = simulate(state, Shot(angle, HIT_POWER))
+        if result.first_contact in legal and not result.scratch:
+            out.append(hit(result.first_contact, angle))
+    return out or [hit(tid, straight[tid]) for tid in legal]
 
 
 def _to_recommendation(state: TableState, s: Scored) -> Recommendation:

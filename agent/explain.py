@@ -17,10 +17,12 @@ from __future__ import annotations
 import math
 from dataclasses import replace
 
-from agent.candidates import makeable_pairs
+from agent.candidates import dist_to_segment, makeable_pairs
+from agent.config import DEFAULT
 from agent.evaluate import shot_ease
 from agent.rules import judge, legal_targets
-from core.state import TABLE_H, TABLE_W, Ball, Recommendation, TableState
+from core.state import POCKETS, TABLE_H, TABLE_W, Ball, Recommendation, TableState
+from physics import params
 
 POCKET_NAMES = ["bottom-left corner", "bottom side pocket", "bottom-right corner",
                 "top-left corner", "top side pocket", "top-right corner"]
@@ -133,6 +135,26 @@ def cut_of(rec: Recommendation) -> float | None:
     return math.degrees(min(diff, 2 * math.pi - diff))
 
 
+def is_pot(rec: Recommendation) -> bool:
+    """True if the shot sends the target at its named pocket; False for a "just hit it" shot."""
+    path = (rec.preview.paths or {}).get(rec.target)
+    if not path or len(path) < 2:
+        return False
+    (x0, y0), (x1, y1) = path[:2]
+    px, py = POCKETS[rec.pocket]
+    scale = math.hypot(px - x0, py - y0) / math.hypot(x1 - x0, y1 - y0)
+    end = (x0 + (x1 - x0) * scale, y0 + (y1 - y0) * scale)      # carried on as far as the pocket
+    return dist_to_segment((px, py), (x0, y0), end) <= params.POCKET_R
+
+
+def _plain_hit(rec: Recommendation) -> str:
+    """Text for a "just hit it" shot. A very low expected value means it usually fouls."""
+    how = f"hit {ball_with_place(rec, rec.target)} {hit_phrase(rec.shot.power)}, along the line in the picture"
+    if rec.expected_value < DEFAULT.w_foul / 2:
+        return f"There's no good pot on this table, and a foul is likely.\nYour best try: {how}."
+    return f"There's no good pot on this table.\nJust {how}, to avoid a foul."
+
+
 def leave_of(rec: Recommendation):
     """(cue x, cue y, best next pair, its ease) if the noise-free shot keeps the turn, else None."""
     before = start_state(rec)
@@ -167,16 +189,17 @@ def explain(rec: Recommendation, skill: str) -> str:
 
 
 def _beginner(rec: Recommendation) -> str:
+    if not is_pot(rec):
+        return _plain_hit(rec)
     target = ball_with_place(rec, rec.target)
-    if rec.success_prob == 0 and rec.target not in rec.preview.pocketed:
-        return (f"There's no good pot on this table.\n"
-                f"Just hit {target} {hit_phrase(rec.shot.power)} so you don't foul.")
     return (f"Hit {target} into the {POCKET_NAMES[rec.pocket]}.\n"
             f"Aim the cue ball at the shaded circle and hit it {hit_phrase(rec.shot.power)}.\n"
             f"{chance_sentence(rec.success_prob)}")
 
 
 def _intermediate(rec: Recommendation) -> str:
+    if not is_pot(rec):
+        return "\n".join([_plain_hit(rec)] + _why_not(rec, numbers=False))
     cut = cut_of(rec)
     cut_text = f" ({cut_word(cut)})" if cut is not None else ""
     verb = "Shoot" if cut is not None and cut < 10 else "Cut"
@@ -196,6 +219,9 @@ def _intermediate(rec: Recommendation) -> str:
 
 
 def _advanced(rec: Recommendation) -> str:
+    if not is_pot(rec):
+        return "\n".join([_plain_hit(rec), f"Power {rec.shot.power:.2f}, success {rec.success_prob:.0%}, "
+                          f"expected value {rec.expected_value:+.2f}."] + _why_not(rec, numbers=True))
     cut = cut_of(rec)
     cut_text = f"{cut:.0f}° cut, " if cut is not None else ""
     lines = [f"{rec.target} → {SHORT_POCKET_NAMES[rec.pocket]}: {cut_text}power {rec.shot.power:.2f}.",
@@ -216,7 +242,7 @@ def _why_not(rec: Recommendation, numbers: bool) -> list[str]:
     The agent ranks by expected value, which also counts fouls and position. So the reason is
     whichever of those differs: pot rate, the next shot's ease, or (if neither) foul risk.
     """
-    if not rec.alternatives:
+    if not rec.alternatives or not is_pot(rec.alternatives[0]):
         return []
     alt = rec.alternatives[0]
     pot_diff = alt.success_prob - rec.success_prob          # > 0: the alternative pots more

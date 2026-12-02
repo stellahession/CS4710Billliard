@@ -141,19 +141,6 @@ simplification, to state in the presentation) · **DONE**
 - Alternatives are ranked by expected value, so when every option is poor the "least bad" one
   may show ~0%. Kept on purpose: it's realistic and tells the player the table is tough.
 
-## Repo / workflow
-
-### Branch is based on `physics-mvp` — OPEN
-- **What:** `ai-agent-mvp` was branched from `origin/physics-mvp`, since physics isn't in `main`
-  yet.
-- **Affects:** a PR to `main` will include Todd's commits until his PR is merged. Physics updates
-  need a `git rebase origin/physics-mvp`.
-- **Action:** ask Todd to merge `physics-mvp` when he's done; then rebase onto `main`.
-
-### No push access to the repo — OPEN
-- **What:** Nik's GitHub account can't push to `stellahession/CS4710Billliard`.
-- **Action:** Stella adds Nik as a collaborator with write access (Settings → Collaborators).
-
 ## Simplifications for the slides — SLIDES
 - **No spin / English / throw.** Out of scope per `CLAUDE.md`; physics is a no-spin model. Power is
   the main way to control cue-ball position.

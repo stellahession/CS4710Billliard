@@ -69,3 +69,25 @@ def test_full_search_on_a_full_table_is_fast_enough():
     start = time.perf_counter()
     recommend(state, "Advanced", seed=0)
     assert time.perf_counter() - start < 10
+
+
+def test_plain_hit_goes_around_a_blocker_instead_of_fouling():
+    # Stripe 9 sits right in front of the 8, so aiming straight at the 8 always fouls.
+    state = TableState([Ball(0, 0.5, 0.6), Ball(9, 1.4, 0.6), Ball(8, 1.5, 0.6)], "solids")
+    rec = recommend(state, "Advanced", seed=0, config=FAST)
+    assert rec.target == 8 and rec.preview.first_contact == 8 and not rec.preview.scratch
+
+
+def test_plain_hit_beats_a_pot_that_usually_fouls():
+    from app.tablegen import random_table
+    state = random_table(3, 3, seed=12)
+    state.group = "solids"
+    assert recommend(state, "Beginner", seed=0).expected_value > -0.5     # the best pot is about -1.4
+
+
+def test_pot_that_would_drop_in_another_pocket_first_is_not_offered():
+    from agent.candidates import makeable_pairs
+    from app.tablegen import random_table
+    state = random_table(7, 7, seed=2)
+    pockets = {p.pocket for p in makeable_pairs(state, [6])}
+    assert 4 in pockets and 3 not in pockets      # top-left is only reachable past the top side

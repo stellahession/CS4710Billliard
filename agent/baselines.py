@@ -11,7 +11,9 @@ so the experiment runner can swap them in.
 
 How they choose differs, but they are all *measured* the same way as the real agent: their
 chosen shot is played stage1_samples + stage2_samples times with the given skill's noise, and
-expected_value / success_prob come from those samples. So the numbers are comparable.
+expected_value / success_prob come from those samples. One difference: recommend() reports the
+samples it also used to pick its winner, which flatters it slightly. For a fair comparison,
+experiments should replay every agent's chosen shot with fresh noise (noise.sample_shot).
 Baselines return no alternatives.
 """
 from __future__ import annotations
@@ -23,7 +25,7 @@ from agent.candidates import Candidate, generate
 from agent.config import DEFAULT, AgentConfig, noise_free as noise_free_config
 from agent.evaluate import shot_ease
 from agent.noise import draw, make_rng
-from agent.recommend import (Scored, _check, _fallback_candidates, _play, _to_recommendation,
+from agent.recommend import (Scored, _check, _play, _to_recommendation, hit_candidates,
                              recommend)
 from agent.rules import legal_targets
 from core.state import Recommendation, TableState
@@ -33,10 +35,9 @@ MEDIUM = 1.6      # the middle power multiplier, used by greedy
 
 def _candidates(state: TableState, config: AgentConfig) -> list[Candidate]:
     _check(state)
-    cands = generate(state, legal_targets(state), config) or _fallback_candidates(state)
-    if not cands:
+    if not legal_targets(state):
         raise ValueError("No legal target balls on the table.")
-    return cands
+    return generate(state, legal_targets(state), config) or hit_candidates(state, config)
 
 
 def _measure(state: TableState, cand: Candidate, skill: str, rng, config: AgentConfig) -> Recommendation:
@@ -76,7 +77,7 @@ def noise_free(state: TableState, skill: str, seed=None,
     # With sigma = 0 every sample is identical, so one per stage is enough to choose.
     planner = replace(noise_free_config(config), stage1_samples=1, stage2_samples=1)
     chosen = recommend(state, skill, seed=seed, config=planner)
-    cand = next(c for c in _candidates(state, config)
+    cand = next(c for c in _candidates(state, config) + hit_candidates(state, config)
                 if c.shot == chosen.shot and (c.pair.target, c.pair.pocket) == (chosen.target, chosen.pocket))
     return _measure(state, cand, skill, make_rng(seed), config)
 

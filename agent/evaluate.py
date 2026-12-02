@@ -11,8 +11,8 @@ Position (0..1) is how good the cue ball's resting spot is for the next shot: mo
 the easiest makeable next shot is, plus a little for having several decent options. It reuses
 the candidate geometry (no simulation), so it's cheap enough to run on every sample.
 
-A sample is a "success" if the called target dropped without a foul (and, for the 8, the
-game was won). recommend() reports the share of successes as the shot's success chance.
+A sample is a "success" if the target dropped in the named pocket without a foul (and, for
+the 8, the game was won). recommend() reports the share of successes as the shot's success chance.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from dataclasses import dataclass, replace
 
 from agent.candidates import makeable_pairs
 from agent.config import DEFAULT, AgentConfig, SkillProfile
-from agent.rules import Outcome, judge, legal_targets
+from agent.rules import Outcome, judge, legal_targets, pocket_of
 from core.state import ShotResult, TableState
 
 
@@ -65,5 +65,5 @@ def evaluate(before: TableState, result: ShotResult, target: int, pocket: int,
     if out.turn_continues:
         position = position_score(replace(result.final, group=out.group_after), config)
         score += skill.position_weight * position
-    success = out.target_potted and not out.foul
+    success = pocket_of(result, target) == pocket and not out.foul
     return Evaluation(score, success, position, out)

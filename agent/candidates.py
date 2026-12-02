@@ -108,6 +108,16 @@ def path_clear(a: Point, b: Point, others: list[Ball], clearance: float) -> bool
     return all(dist_to_segment((o.x, o.y), a, b) >= clearance for o in others)
 
 
+def crosses_other_pocket(target: Point, aim_point: Point, pocket: int) -> bool:
+    """True if a ball rolling from `target` to `aim_point` would drop in another pocket first."""
+    return any(k != pocket
+               and dist_to_segment(p, target, aim_point) <= params.POCKET_R
+               # heading towards it (physics lets a ball roll out of a pocket mouth)
+               and (p[0] - target[0]) * (aim_point[0] - target[0])
+               + (p[1] - target[1]) * (aim_point[1] - target[1]) > 0
+               for k, p in enumerate(POCKETS))
+
+
 def on_table(p: Point) -> bool:
     return BALL_R <= p[0] <= TABLE_W - BALL_R and BALL_R <= p[1] <= TABLE_H - BALL_R
 
@@ -160,6 +170,8 @@ def makeable_pairs(state: TableState, targets, config: AgentConfig = DEFAULT) ->
             if not path_clear(cue_xy, ghost, others, clearance):
                 continue
             if not path_clear(t_xy, aim, others, clearance):
+                continue
+            if crosses_other_pocket(t_xy, aim, k):
                 continue
             object_dist = math.hypot(aim[0] - t.x, aim[1] - t.y)
             pairs.append(Pair(
