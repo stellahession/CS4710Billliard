@@ -68,3 +68,15 @@ def recommend(s: TableState, skill: str) -> Recommendation:
     recs.sort(key=lambda r: -r.expected_value)
     recs[0].alternatives = recs[1:]
     return recs[0]
+
+
+def ghost_point(s: TableState, rec: Recommendation):
+    # where the cue ball should be when it hits the target
+    t = next(b for b in s.balls if b.id == rec.target)
+    px, py = POCKETS[rec.pocket]
+    n = math.hypot(px - t.x, py - t.y) or 1
+    return t.x - 2 * BALL_R * (px - t.x) / n, t.y - 2 * BALL_R * (py - t.y) / n
+
+
+def explain(rec: Recommendation, skill: str) -> str:
+    return f"Stand-in advice: hit ball {rec.target} into pocket {rec.pocket} at power {rec.shot.power:.2f}."
